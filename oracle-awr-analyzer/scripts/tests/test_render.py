@@ -125,8 +125,8 @@ def _top(md):
 def test_header_lines_prd(rendered, sample_meta):
     md = rendered[0]
     assert f"Host: {sample_meta['db_host']} | 34 CPU, 34 core, 125.63 GB | Linux x86 64-bit\n" in md
-    assert ("Period: snap 3138-3162 | 2026-10-28 00:00:34 - 2026-10-29 00:00:13 | "
-            "Elapsed 1439.65 min | DB Time 10255.65 min\n") in md
+    assert ("Period: snap 3162-3186 | 2026-10-29 00:00:13 - 2026-10-30 00:00:06 | "
+            "Elapsed 1439.88 min | DB Time 7960.8 min\n") in md
 
 
 def test_short_period_and_parser_banners(good_run):
@@ -162,13 +162,16 @@ def test_none_sql_text(good_run):
         render(good_run, aud)
 
 
-def test_masking_by_audience(good_run, sample_meta):
-    probe = sample_meta["masked_probe"]
+def test_masking_by_audience(good_run):
+    # sample-independent: inject a literal into the top-elapsed SQL (shown in the tables and the DBA appendix)
+    probe = "maskprobe_9b3f"
+    _edit(good_run, "awr.json", lambda d: max(d["sql"], key=lambda s: (s.get("by_elapsed") or {}).get("pct_total") or 0)
+          .__setitem__("text", f"select '{probe}' from dual -- " + (max(d["sql"], key=lambda s: (s.get("by_elapsed") or {}).get("pct_total") or 0).get("text") or "")))
     u, uh = render(good_run, "user")
     b, bh = render(good_run, "both")
     d, _ = render(good_run, "dba")
     assert probe not in u and probe not in uh and probe not in _top(b) and probe not in bh[:bh.index("<h2>Appendix")]
-    assert probe in b[b.index("## Appendix"):] and probe in d and sample_meta["masked_probe_masked"] in _top(b)
+    assert probe in b[b.index("## Appendix"):] and probe in d and "select '?' from dual --" in _top(b)
     assert d != b
     assert "## Executive summary" not in d
 
@@ -177,18 +180,18 @@ def test_latency_chart_pct_of_warn(rendered):
     h = rendered[1]
     i = h.index("direct path read<title>")
     seg = h[i:i + 400]
-    assert "70.95" in h and "14.19 ms / warn 20 ms" in h and "warning threshold" in h and seg
+    assert "75.4" in h and "15.08 ms / warn 20 ms" in h and "warning threshold" in h and seg
 
 
 def test_db_cpu_share_in_load_health(rendered):
     sec = rendered[0][rendered[0].index("## Load health"):rendered[0].index("## Findings")]
-    assert "DB CPU share: 32.82 %" in sec
+    assert "DB CPU share: 31.53 %" in sec
 
 
 def test_appendix_contents(rendered):
     app = rendered[0][rendered[0].index("## Appendix"):]
-    for t in ("Key metrics", "DB Time per second: 7.1", "Executes (SQL) per second", "Transactions per second",
-              "Redo size (bytes) per second: 22388907.1", "Hard parses (SQL) per second", "Assumptions", "storage profile: san (assumed",
+    for t in ("Key metrics", "DB Time per second: 5.5", "Executes (SQL) per second", "Transactions per second",
+              "Redo size (bytes) per second: 16545522.7", "Hard parses (SQL) per second", "Assumptions", "storage profile: san (assumed",
               "Logical CPUs: 34", "Hyperthreading", "Limitations", "single instance only", "RAC, PDB and Exadata are not analyzed",
               "HTML input only", "English only", "efficiency.library_hit_pct"):
         assert t in app, t

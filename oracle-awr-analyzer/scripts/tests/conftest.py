@@ -11,7 +11,8 @@ import pytest
 # or in $AWR_SAMPLE_DIR. Tests that need it are skipped when it is absent.
 SAMPLE_DIR = pathlib.Path(os.environ.get("AWR_SAMPLE_DIR",
                                          pathlib.Path(__file__).resolve().parents[3] / "local-samples"))
-SAMPLE_HTML = SAMPLE_DIR / "awrrpt_1_3138_3162.html"
+# any local report works; the reference sample's own values live in sample.json / expected/header.json
+SAMPLE_HTML = next(iter(sorted(SAMPLE_DIR.glob("awrrpt_*.html"))), SAMPLE_DIR / "awrrpt_1_3138_3162.html")
 
 
 def _require_sample() -> pathlib.Path:

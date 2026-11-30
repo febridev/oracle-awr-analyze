@@ -15,7 +15,7 @@ def test_cli_writes_run_dir(tmp_path, sample_path, sample_meta):
 def test_second_run_gets_suffixed_folder(tmp_path, sample_path, sample_meta):
     run_parse(sample_path, tmp_path)
     code, second = run_parse(sample_path, tmp_path)
-    assert second.name.endswith("3162-2") and (tmp_path / sample_meta["run_dir_name"] / "awr.json").exists()
+    assert second.name == sample_meta["run_dir_name"] + "-2" and (tmp_path / sample_meta["run_dir_name"] / "awr.json").exists()
 
 
 def test_exit_codes(tmp_path):

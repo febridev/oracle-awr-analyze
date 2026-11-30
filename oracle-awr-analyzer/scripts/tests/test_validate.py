@@ -87,7 +87,7 @@ def test_fabricated_number(good_run):
 
 
 def test_precision_match_passes(good_run):
-    edit_interp(good_run, "F01", "hypothesis", "Latency is about 14.2 ms and 14 ms.")
+    edit_interp(good_run, "F01", "hypothesis", "Latency is about 0.49 ms and 0.5 ms.")
     assert validate(good_run)[0] == []
 
 
@@ -146,14 +146,14 @@ def _flagged(run, text, field="hypothesis"):
 
 @pytest.mark.parametrize("text,tok", [
     ("The count is 8123.", "8123"), ("Latency 14.87ms here", "14.87"), ("Delta of -5 seen", "-5"),
-    ("Costs $9871 total", "9871"), ("Value 3.1E+08 bytes", "3.1E+08"), ("Elapsed 1,234.56 min", "1,234.56"),
+    ("Costs $9871 total", "9871"), ("Value 3.1E+09 bytes", "3.1E+09"), ("Elapsed 1,234.56 min", "1,234.56"),
 ])
 def test_number_forms_flagged(good_run, text, tok):
     assert any(tok in e for e in _flagged(good_run, text))
 
 
 def test_number_forms_in_awr_pass(good_run):
-    assert _flagged(good_run, "Elapsed 1,439.65 min, also 1439.65.") == []
+    assert _flagged(good_run, "Elapsed 1,439.88 min, also 1439.88.") == []
     d = read_json(good_run / "findings.json")
     d["findings"][0]["evidence"].append({"metric": "x", "value": 310000000, "section": "s", "path": "meta.elapsed_min"})
     write_json(good_run / "findings.json", d)  # path mismatch error expected; only check number errors
@@ -176,13 +176,13 @@ def test_real_identifiers_exempt(good_run):
 
 def test_summary_rounds_to_evidence_only(good_run):
     ev = [e["value"] for f in read_json(good_run / "findings.json")["findings"] for e in f["evidence"]]
-    assert 35.63 in ev
+    assert 32.08 in ev
     def summ(s):
         d = read_json(good_run / "interpretation.json")
         d["executive_summary"] = [s]
         write_json(good_run / "interpretation.json", d)
         return validate(good_run)[0]
-    assert summ("about 35.6% of DB time") == []
+    assert summ("about 32.1% of DB time") == []
     assert any("41.2" in e for e in summ("about 41.2% of DB time"))
 
 

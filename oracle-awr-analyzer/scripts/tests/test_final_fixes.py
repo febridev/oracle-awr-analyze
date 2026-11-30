@@ -30,7 +30,7 @@ def _pipeline(tmp_path, html):
 def test_sample_report_has_bottleneck_and_peak_lines(sample_run):
     md, _ = render(sample_run, "both")
     assert "Wait-bound: the top wait class (" in md
-    assert "Recommendation: run an hourly AWR for 2026-10-28 22:00:00 – 2026-10-28 23:00:00 (peak) to analyse its cause separately." in md
+    assert "Recommendation: run an hourly AWR for 2026-10-29 22:00:00 – 2026-10-29 23:00:00 (peak) to analyse its cause separately." in md
 
 
 @pytest.mark.parametrize("b,text", [

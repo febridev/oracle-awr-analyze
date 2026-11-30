@@ -17,7 +17,7 @@ def test_text_awr_rejected(tmp_path):
     with pytest.raises(UnsupportedFormatError, match="text AWR not supported in v1; regenerate with awrrpt.sql in HTML"): load_doc(p)
 
 def test_restart_detected(tmp_path, sample_path):
-    html = sample_path.read_text().replace("20-Jul-26 15:40", "28-Oct-26 09:00", 1)
+    html = sample_path.read_text().replace("20-Jul-26 15:40", "29-Oct-26 09:00", 1)
     p = tmp_path / "r.html"; p.write_text(html)
     assert extract_meta(load_doc(p))["restart"] is True
 
