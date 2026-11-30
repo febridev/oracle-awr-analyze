@@ -31,9 +31,8 @@ Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
 2. Interpret. Read `RUN/interp_brief.json` (the compact view of the findings, written next to `findings.json`)
    and `<skill>/references/wait_events.md`. Write `RUN/interpretation.json`
    (schema and rules below). Do not read the raw AWR HTML.
-3. Validate, then lint (both must exit 0):
-   `python3 <skill>/scripts/validate_findings.py RUN`
-   `python3 <skill>/scripts/lint_verify_sql.py --run RUN`
+3. Validate, then lint (both must exit 0, one command):
+   `python3 <skill>/scripts/validate_findings.py RUN && python3 <skill>/scripts/lint_verify_sql.py --run RUN`
    `validate_findings` prints `ERROR <finding>.<field>: ...` lines; fix exactly those and rerun. At most 3 attempts; after 3 failed attempts, render anyway - findings whose
    interpretation is rejected use the standard text.
    `WARN` lines are not failures. If `lint_verify_sql` reports a problem in the catalog itself (not in `RUN`),
