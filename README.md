@@ -139,12 +139,9 @@ If you mention an earlier good period ("yesterday was fine", "since the deploy")
 
 ```bash
 S=oracle-awr-analyzer/scripts
-RUN=$(python3 $S/parse_awr.py awrrpt.html --out /tmp)   # prints the run folder
-python3 $S/classify_sql.py "$RUN"
-python3 $S/analyze.py "$RUN" [--config my.yaml] [--comparison-mentioned]
+RUN=$(python3 $S/pipeline.py awrrpt.html --out /tmp)   # parse + classify + analyze; prints the run folder
 # optional: write $RUN/interpretation.json (see SKILL.md for the schema)
-python3 $S/validate_findings.py "$RUN"
-python3 $S/lint_verify_sql.py --run "$RUN"
+python3 $S/validate_findings.py "$RUN" && python3 $S/lint_verify_sql.py --run "$RUN"
 python3 $S/render_report.py "$RUN" [--config my.yaml]
 python3 $S/awr_diff_sql.py "$RUN"
 ```
@@ -189,7 +186,7 @@ Set `storage_profile` correctly. Single-block reads warn at 3/8 ms on flash and 
 └── marketplace.json          # makes this repo installable with /plugin
 oracle-awr-analyzer/          # the skill (the plugin's source folder)
 ├── SKILL.md                  # workflow and rules the agent follows
-├── scripts/                  # parse_awr, classify_sql, analyze, validate_findings,
+├── scripts/                  # pipeline (parse+classify+analyze in one), validate_findings,
 │   │                         # lint_verify_sql, render_report, svg, awr_diff_sql, common
 │   └── tests/                # pytest suite
 ├── references/

@@ -635,13 +635,21 @@ def make_run_dir(parent: Path, meta: dict) -> Path:
             n += 1
 
 
+def run(awr_html: Path, out: Path) -> Path:
+    """Parse the report and write awr.json into a new run folder; errors propagate to the caller."""
+    awr = parse(Path(awr_html))
+    d = make_run_dir(Path(out), awr["meta"])
+    (d / "awr.json").write_text(json.dumps(awr, indent=1, ensure_ascii=False), encoding="utf-8")
+    return d
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Parse an Oracle AWR HTML report into awr.json")
     ap.add_argument("awr_html")
     ap.add_argument("--out", default=".", help="parent folder for the run directory")
     a = ap.parse_args(argv)
     try:
-        awr = parse(Path(a.awr_html))
+        run_dir = run(Path(a.awr_html), Path(a.out))
     except OSError as e:
         print("error: cannot read %s: %s" % (a.awr_html, e.strerror or e), file=sys.stderr)
         return 1
@@ -651,9 +659,7 @@ def main(argv=None) -> int:
     except UnsupportedFormatError as e:
         print("error: %s" % e, file=sys.stderr)
         return 3
-    run = make_run_dir(Path(a.out), awr["meta"])
-    (run / "awr.json").write_text(json.dumps(awr, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(run)
+    print(run_dir)
     return 0
 
 

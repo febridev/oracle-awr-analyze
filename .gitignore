@@ -2,3 +2,4 @@
 __pycache__/
 awr-report-*/
 local-samples/
+.superpowers/
