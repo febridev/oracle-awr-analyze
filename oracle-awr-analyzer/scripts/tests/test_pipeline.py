@@ -44,3 +44,4 @@ def test_pipeline_chains_all_three_steps(tmp_path, capsys):
     assert awr["meta"]["db_name"] == "PRODDB" and awr["meta"]["elapsed_min"] == 60.0
     fj = json.loads((run / "findings.json").read_text())
     assert "load" in fj and isinstance(fj["findings"], list)
+    assert (run / "interp_brief.json").exists()

@@ -511,6 +511,17 @@ def _notes(awr, L, cfg):
     return n + list(m.get("notes") or [])
 
 
+def brief(doc: dict) -> dict:
+    """Slim view of findings.json for the interpretation step: drops verify SQL text and fallback prose."""
+    keep = ("id", "domain", "subject", "title", "severity", "confidence", "triggered_by",
+            "evidence", "severity_adjustments")
+    return {k: doc[k] for k in ("load", "notes", "sql_summary", "diff")} | {"findings": [
+        {k: f[k] for k in keep}
+        | {"verify_sql": [{"id": v["id"], "title": v["title"], "available": v["available"]}
+                          for v in f.get("verify_sql") or []]}
+        for f in doc.get("findings", [])]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="Turn awr.json into findings.json")
     ap.add_argument("run_dir")
@@ -531,10 +542,11 @@ def main(argv=None) -> int:
     L = load_status(awr, cfg["thresholds"])
     cands = all_candidates(awr, L, cfg)
     findings = finalize(cands, awr, L, cfg, load_catalog(SKILL_DIR / "references" / "verify_sql"))
-    write_json(run / "findings.json", {
-        "load": L, "findings": findings, "sql_summary": _sql_summary(awr, cfg["thresholds"]),
-        "diff": diff_decision(findings, L, awr, cfg, a.comparison_mentioned), "notes": _notes(awr, L, cfg),
-        "storage_profile": cfg["storage_profile"], "audience": cfg["audience"]})
+    doc = {"load": L, "findings": findings, "sql_summary": _sql_summary(awr, cfg["thresholds"]),
+           "diff": diff_decision(findings, L, awr, cfg, a.comparison_mentioned), "notes": _notes(awr, L, cfg),
+           "storage_profile": cfg["storage_profile"], "audience": cfg["audience"]}
+    write_json(run / "findings.json", doc)
+    write_json(run / "interp_brief.json", brief(doc))
     write_json(run / "awr.json", awr)  # carries the derived values
     return 0
 

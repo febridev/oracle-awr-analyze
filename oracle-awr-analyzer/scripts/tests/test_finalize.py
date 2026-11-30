@@ -1,6 +1,6 @@
 import copy
 
-from analyze import diff_decision, finalize, load_status
+from analyze import brief, diff_decision, finalize, load_status
 from conftest import fixture
 from lint_verify_sql import load_catalog
 from common import SKILL_DIR
@@ -127,3 +127,20 @@ def test_severity_adjustments_recorded(cfg):
     f = fin([cand("event.share.p1", "P1", pct=35, lat=True)], cfg)[0]
     assert "volume" in f["severity_adjustments"][0]
     assert fin([cand("config.param.p4", "P4", "x", "config", None, False)], cfg)[0]["severity_adjustments"] == []
+
+
+def test_brief_is_the_slim_interpretation_input():
+    doc = {"load": {"avg": {"status": "Normal"}}, "notes": ["n"], "sql_summary": {"by_category": {}},
+           "diff": {"suggested": False},
+           "findings": [{"id": "F01", "domain": "io", "subject": "s", "title": "t", "severity": "P2",
+                         "load_based": True, "confidence": "high", "triggered_by": ["r1"],
+                         "evidence": [{"metric": "m", "value": 1.0, "section": "s", "path": "p"}],
+                         "verify_sql": [{"id": "V-01", "title": "T", "sql": "SELECT 1", "license": "none",
+                                         "available": True, "params": {"dbid": 1}}],
+                         "fallback": "canned text", "severity_adjustments": ["capped"]}]}
+    b = brief(doc)
+    f = b["findings"][0]
+    assert b["load"] == doc["load"] and b["notes"] == doc["notes"] and b["diff"] == doc["diff"]
+    assert f["id"] == "F01" and f["evidence"][0]["value"] == 1.0 and f["severity_adjustments"] == ["capped"]
+    assert "fallback" not in f and "load_based" not in f
+    assert f["verify_sql"] == [{"id": "V-01", "title": "T", "available": True}]

@@ -28,7 +28,8 @@ Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
    - Add `--comparison-mentioned` when the user referred to an earlier good period ("yesterday was fine",
      "since the deploy", "last week it was fast").
    - Pass `--config FILE` if the user gave one or a YAML sits next to the AWR file (see Config).
-2. Interpret. Read `RUN/findings.json` and `<skill>/references/wait_events.md`. Write `RUN/interpretation.json`
+2. Interpret. Read `RUN/interp_brief.json` (the compact view of the findings, written next to `findings.json`)
+   and `<skill>/references/wait_events.md`. Write `RUN/interpretation.json`
    (schema and rules below). Do not read the raw AWR HTML.
 3. Validate, then lint (both must exit 0):
    `python3 <skill>/scripts/validate_findings.py RUN`
@@ -46,11 +47,12 @@ Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
    Mention warnings from `findings.json` (`notes`, load status, comparison warnings) briefly. Relay the report's
    bottleneck sentence and, when a peak exists, its "run an hourly AWR for <peak window>" recommendation.
 
-## Reading findings.json
+## Reading interp_brief.json
 
-Each finding has: `id` (F01...), `domain`, `subject`, `title`, `severity` (P0 worst, P4 informational),
-`confidence`, `triggered_by` (rule ids), `evidence` (list of `{path, value, ...}`), `verify_sql` (objects with `id`, `title`, `sql`, `license`, `available`, `params`; use `available` before citing one),
-`fallback` (canned cause/impact/recommendation text used if you write nothing), and
+Step 2 reads `RUN/interp_brief.json`, the compact view of `findings.json` (the full file stays for the scripts
+and the report). Each finding has: `id` (F01...), `domain`, `subject`, `title`, `severity` (P0 worst, P4 informational),
+`confidence`, `triggered_by` (rule ids), `evidence` (list of `{path, value, ...}`), `verify_sql`
+(`{id, title, available}` only; use `available` before citing one), and
 `severity_adjustments` (why the script lowered or capped the severity, for example a volume cap when the
 event share is high but latency is fine). Also read the top-level `load`, `notes`, `sql_summary` and `diff`.
 

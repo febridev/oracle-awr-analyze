@@ -13,6 +13,7 @@ Point your agent at an AWR HTML file and it produces a folder like `awr-report-P
 | `report.html` | Single self-contained file with five inline SVG charts. No scripts, no external requests, so it opens offline and can be emailed |
 | `report.md` | The same report as Markdown |
 | `findings.json` | Machine-readable findings: severity, evidence, rule ids, verification SQL |
+| `interp_brief.json` | The compact findings view the agent reads to write the interpretation |
 | `awr.json` | Every value extracted from the AWR report |
 | `awr_diff_<db>.sql` | Only when a comparison with a baseline period would help: a ready-to-run SQL*Plus script for an AWR Diff report |
 
