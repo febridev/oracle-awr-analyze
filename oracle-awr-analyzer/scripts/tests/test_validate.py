@@ -4,6 +4,42 @@ from common import read_json, write_json
 from validate_findings import main, resolve, validate
 
 
+def _mini_run(tmp_path):
+    """A minimal valid run (awr + findings + interpretation), usable without the real AWR sample."""
+    write_json(tmp_path / "awr.json", {"meta": {"release": "19.0.0.0.0"},
+                                       "load_profile": {"physical_reads": {"per_s": 14.2}}})
+    write_json(tmp_path / "findings.json", {"findings": [{
+        "id": "F01", "domain": "io", "subject": "db file sequential read", "title": "Single-block reads are slow",
+        "severity": "P2", "triggered_by": ["event.share.warn"], "load_based": True, "confidence": "high",
+        "evidence": [{"metric": "Average wait", "value": 14.2, "section": "Foreground Wait Events",
+                      "path": "load_profile.physical_reads.per_s"}],
+        "verify_sql": [{"id": "V-02", "title": "Check latency", "sql": "SELECT 1", "license": "none",
+                        "available": True, "params": {}}],
+        "fallback": "standard text", "severity_adjustments": []}]})
+    write_json(tmp_path / "interpretation.json", {
+        "executive_summary": [],
+        "findings": {"F01": {"facts": "Waits averaged 14.2 ms.",
+                             "hypothesis": "Latency reached 21.4 ms during the batch.",
+                             "user_impact": "", "recommendation": "", "change_risk": "",
+                             "approval_required": False}}})
+    return tmp_path
+
+
+def test_rejected_number_lists_allowed_evidence(tmp_path):
+    errs, _ = validate(_mini_run(tmp_path))
+    assert any("21.4" in e and "14.2" in e for e in errs), errs
+    assert any("21.4" in e and "awr.json" in e for e in errs), errs
+
+
+def test_rejected_summary_number_lists_allowed_evidence(tmp_path):
+    run = _mini_run(tmp_path)
+    d = read_json(run / "interpretation.json")
+    d["executive_summary"] = ["Latency reached 41.2 ms during the batch."]
+    write_json(run / "interpretation.json", d)
+    errs, _ = validate(run)
+    assert any("41.2" in e and "14.2" in e for e in errs), errs
+
+
 def edit_findings(run, fn):
     d = read_json(run / "findings.json")
     fn(d)

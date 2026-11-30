@@ -63,6 +63,14 @@ def _same(a, b) -> bool:
     return math.isclose(a, b, rel_tol=1e-9, abs_tol=1e-9) if _isnum(a) and _isnum(b) else a == b
 
 
+def _allowed(vals: list) -> str:
+    """Digest of values the prose may cite, so a rejected number can be fixed in one pass."""
+    vals = list(dict.fromkeys(vals))[:10]
+    if not vals:
+        return "any value exactly as in awr.json"
+    return "evidence values " + ", ".join("%g" % v for v in vals) + ", rounded, or any value exactly as in awr.json"
+
+
 def _unknown_numbers(text: str, known: list, rounded: list, exact: list) -> list:
     """Numbers in text matching no allowed value. known = identifier tokens (snap ids, real sql/verify/finding ids, release)."""
     text = LABEL.sub(" ", text)
@@ -132,7 +140,7 @@ def validate(run_dir: Path):
             if CMD.search(s):
                 errs.append("executive_summary: contains an executable change command")
             for n in _unknown_numbers(s, ids + [v for f in findings for v in vids(f)], all_ev, allv):
-                errs.append(f"executive_summary: number {n} not found in the report data")
+                errs.append(f"executive_summary: number {n} not found in the report data (allowed: {_allowed(all_ev)})")
     fi = interp.get("findings", {})
     if not isinstance(fi, dict):
         errs.append("interpretation.json.findings: must be an object")
@@ -157,7 +165,7 @@ def validate(run_dir: Path):
                 if CMD.search(val):
                     errs.append(f"{fid}.{k}: contains an executable change command")
                 for n in _unknown_numbers(val, ids + vids(by_id[fid]), evv, allv):
-                    errs.append(f"{fid}.{k}: number {n} not found in the report data")
+                    errs.append(f"{fid}.{k}: number {n} not found in the report data (allowed: {_allowed(evv)})")
                 if k == "facts" and (m := CAUSAL.search(val)):
                     errs.append(f"{fid}.facts: causal wording '{m.group(0)}' belongs in hypothesis")
     for fid in by_id:
