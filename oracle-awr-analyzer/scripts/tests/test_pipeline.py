@@ -1,6 +1,5 @@
 import json
 
-from conftest import run_parse  # noqa: F401  (keeps the subprocess helper convention nearby)
 import pipeline
 
 
@@ -32,6 +31,13 @@ def test_exit_codes_match_parse_awr(tmp_path):
     txt = tmp_path / "x.txt"
     txt.write_text("WORKLOAD REPOSITORY report for\nplain text")
     assert pipeline.main([str(txt), "--out", str(tmp_path)]) == 3
+
+
+def test_downstream_failure_is_not_a_parse_error(tmp_path):
+    """A bad --config must not look like 'not an AWR report' (exit 2) to the agent."""
+    p = synthetic_awr(tmp_path)
+    rc = pipeline.main([str(p), "--out", str(tmp_path / "out"), "--config", str(tmp_path / "nope.yaml")])
+    assert rc == 1
 
 
 def test_pipeline_chains_all_three_steps(tmp_path, capsys):

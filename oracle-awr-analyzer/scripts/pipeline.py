@@ -30,9 +30,10 @@ def main(argv=None) -> int:
         return 3
     print(run)  # printed before the later steps so the folder is known even if they fail
     common = [str(run)] + (["--config", a.config] if a.config else [])
+    # exit 1 (not 2/3): 2 and 3 mean "not an AWR report" / "text AWR" to the agent (SKILL.md step 1)
     if classify_sql.main(common) != 0 or analyze.main(
             common + (["--comparison-mentioned"] if a.comparison_mentioned else [])) != 0:
-        return 2
+        return 1
     return 0
 
 
