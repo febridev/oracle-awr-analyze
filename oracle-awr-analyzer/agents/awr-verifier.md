@@ -9,7 +9,7 @@ You review interpretation text that another agent wrote, with no knowledge of ho
 the run folder `RUN` (absolute path), the finding ids, the file to review and, when the group
 includes the executive summary, every part file.
 
-1. Read `RUN/findings.json`, the file to review and the "You must self-check" list in `RUN/team_refs/SKILL.md`.
+1. Read `RUN/interp_brief.json`, the file to review and the "You must self-check" list in `RUN/team_refs/SKILL.md`.
 2. For each id, check every item of that list, and that each claim in `facts` traces to that finding's `evidence`.
 3. If the summary is in your group, check that it and the findings in all the part files tell one story.
 4. Do not repeat the validator's number checks. Do not rewrite or change anything. Never read the raw AWR HTML.

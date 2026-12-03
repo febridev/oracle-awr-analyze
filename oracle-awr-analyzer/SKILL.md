@@ -20,18 +20,16 @@ and records reduced accuracy in `meta.parser`; tell the user if that happens.
 
 Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
 
-1. Parse (never read the raw HTML yourself):
-   `python3 <skill>/scripts/parse_awr.py AWR [--out PARENT]`
-   Prints the run folder `awr-report-<db>-<inst>-<begin>_<end>/` (`-2`, `-3` if it exists) holding `awr.json`.
+1. Parse and analyze (never read the raw HTML yourself):
+   `python3 <skill>/scripts/pipeline.py AWR [--out PARENT] [--config FILE] [--comparison-mentioned]`
+   Chains parse_awr.py, classify_sql.py and analyze.py in one process. Prints the run folder
+   `awr-report-<db>-<inst>-<begin>_<end>/` (`-2`, `-3` if it exists) holding `awr.json` and `findings.json`.
    Exit 2 = not an AWR report; exit 3 = AWR in text format. On either, stop, explain, and ask for the HTML report
    (`@?/rdbms/admin/awrrpt.sql`, choose `html`). Never modify the input file.
-2. Classify SQL: `python3 <skill>/scripts/classify_sql.py RUN [--config FILE]`
-3. Analyze: `python3 <skill>/scripts/analyze.py RUN [--config FILE] [--comparison-mentioned]`
    - Add `--comparison-mentioned` when the user referred to an earlier good period ("yesterday was fine",
      "since the deploy", "last week it was fast").
    - Pass `--config FILE` if the user gave one or a YAML sits next to the AWR file (see Config).
-   - Writes `findings.json`.
-4. Interpret with a team of agents. Start by running (it deletes old `interpretation.json`, part and rewrite files in `RUN`):
+2. Interpret with a team of agents. Start by running (it deletes old `interpretation.json`, part and rewrite files in `RUN`):
    `python3 <skill>/scripts/team.py plan RUN` -> `RUN/team_plan.json`, a list of `groups`, each with `writer_model`,
    `verifier_model`, `rewrite_model`, `findings` (ids), `summary` (true for one group) and `part` (its output file).
    It also copies `SKILL.md` and `references/wait_events.md` into `RUN/team_refs/`, because agents cannot read plugin paths.
@@ -46,7 +44,7 @@ Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
      `model` set to `verifier_model`, `RUN`, the ids and the part file. The group with `summary: true` also gets every part file.
      Each ends with `VERDICT: PASS` or `VERDICT: FAIL <ids>`; a reply with neither a `VERDICT:` nor a final `BLOCKED:` line counts as FAIL for that group.
      A verifier that cannot be spawned or replies `BLOCKED:` is not a rejection: keep the text, skip the rewrite and
-     drop, and name those entries as unverified in the step 8 reply.
+     drop, and name those entries as unverified in the step 6 reply.
    - Rewrites: for each group with failed ids, start one fresh `awr-writer` on `rewrite_model`, given the failed ids, the reviewer's
      reasons, the file holding the current text (the part file, or the latest rewrite file for those ids; the writer reads it and
      writes each id's complete six-field entry) and the output file `RUN/interpretation.rewrite-<n>.json` (`n` unique per rewrite, so the file name never repeats).
@@ -58,11 +56,12 @@ Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
    - If a model cannot be spawned, a writer fails or a writer replies `BLOCKED:`, write that group yourself under the same rules, save it as that
      group's part file, and verify it as usual.
 
-   Single-agent fallback: read `RUN/findings.json` and `<skill>/references/wait_events.md`. Write `RUN/interpretation.json`
+   Single-agent fallback: read `RUN/interp_brief.json` (the compact view of the findings) and `<skill>/references/wait_events.md`.
+   Write `RUN/interpretation.json`
    (schema and rules below). Do not read the raw AWR HTML.
-5. Validate, then lint (both must exit 0):
-   `python3 <skill>/scripts/validate_findings.py RUN`
-   `python3 <skill>/scripts/lint_verify_sql.py --run RUN`
+   (schema and rules below). Do not read the raw AWR HTML.
+3. Validate, then lint (both must exit 0, one command):
+   `python3 <skill>/scripts/validate_findings.py RUN && python3 <skill>/scripts/lint_verify_sql.py --run RUN`
    `validate_findings` prints `ERROR <finding>.<field>: ...` lines; fix exactly those and rerun. At most 3 attempts; after 3 failed attempts, render anyway - findings whose
    interpretation is rejected use the standard text.
    An `ERROR` on `executive_summary` is fixed the same way, with the summary flag set.
@@ -72,22 +71,23 @@ Let `AWR` be the user's file and `RUN` the run folder printed by step 1.
    and validate again. These fixes count toward the 3 attempts and are not re-verified.
    `WARN` lines are not failures. If `lint_verify_sql` reports a problem in the catalog itself (not in `RUN`),
    that is a skill bug: stop and report it, do not edit the SQL files to get past it.
-6. Render: `python3 <skill>/scripts/render_report.py RUN [--config FILE]` -> `RUN/report.md`, `RUN/report.html`
+4. Render: `python3 <skill>/scripts/render_report.py RUN [--config FILE]` -> `RUN/report.md`, `RUN/report.html`
    (one file, no scripts, no external resources).
-7. AWR diff: `python3 <skill>/scripts/awr_diff_sql.py RUN`. It writes `awr_diff_<db>.sql` when `findings.json`
+5. AWR diff: `python3 <skill>/scripts/awr_diff_sql.py RUN`. It writes `awr_diff_<db>.sql` when `findings.json`
    has `diff.suggested`; otherwise it prints "diff not suggested" (the reasons are in `findings.json` `diff`). Version signatures live in `<skill>/references/awr_diff.md`.
-8. Reply to the user with the executive summary (max 5 lines), the highest-severity findings by id and title,
+6. Reply to the user with the executive summary (max 5 lines), the highest-severity findings by id and title,
    and the paths to `report.html`, `report.md`, `findings.json` and the diff script if written.
    Name any entries dropped with `--drop`, entries with a missing part (merge `WARN`) and entries left unverified, and say
    they use standard text or are unverified. If `SUMMARY` was dropped, use the report's summary.
    Mention warnings from `findings.json` (`notes`, load status, comparison warnings) briefly. Relay the report's
    bottleneck sentence and, when a peak exists, its "run an hourly AWR for <peak window>" recommendation.
 
-## Reading findings.json
+## Reading interp_brief.json
 
-Each finding has: `id` (F01...), `domain`, `subject`, `title`, `severity` (P0 worst, P4 informational),
-`confidence`, `triggered_by` (rule ids), `evidence` (list of `{path, value, ...}`), `verify_sql` (objects with `id`, `title`, `sql`, `license`, `available`, `params`; use `available` before citing one),
-`fallback` (canned cause/impact/recommendation text used if you write nothing), and
+Step 2 reads `RUN/interp_brief.json`, the compact view of `findings.json` (the full file stays for the scripts
+and the report). Each finding has: `id` (F01...), `domain`, `subject`, `title`, `severity` (P0 worst, P4 informational),
+`confidence`, `triggered_by` (rule ids), `evidence` (list of `{path, value, ...}`), `verify_sql`
+(`{id, title, available}` only; use `available` before citing one), and
 `severity_adjustments` (why the script lowered or capped the severity, for example a volume cap when the
 event share is high but latency is fine). Also read the top-level `load`, `notes`, `sql_summary` and `diff`.
 

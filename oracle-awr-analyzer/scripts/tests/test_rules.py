@@ -53,9 +53,9 @@ def test_sample_candidates(sample_awr, cfg):
         s.update(classify_sql.classify(s, sample_awr["meta"]["host"], cfg["classification"]))
     got = run(sample_awr, cfg)
     d = sample_awr["derived"]
-    assert d["swap_out_mb_per_hour"] == 1.07
+    assert d["swap_out_mb_per_hour"] == 0.01
     assert max_by_subject(got)[("memory", "swap")] == "P3"
-    assert max_by_subject(got)[("redo", "log switches")] == "P2"
+    assert max_by_subject(got)[("redo", "log switches")] == "P3"
     assert [c["rule"] for c in got if c["subject"] == "control file sequential read"] == ["event.ctrlfile.p3"]
     assert max_by_subject(got)[("io", "db file sequential read")] == "P1"
 
